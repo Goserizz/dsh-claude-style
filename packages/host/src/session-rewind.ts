@@ -379,7 +379,15 @@ export class SessionRewind {
     }
   }
 
-  /** Reconcile old plugin revisions with the native archive, including records written before archival existed. */
+  /**
+   * Reconcile recorded revision flags with the native archive, including records written before archival existed.
+   *
+   * This only *reports* archive state; it deliberately never archives. An earlier version archived every
+   * superseded revision here (`archiveSession(..., { stopActivity: true })`), which re-archived a Session the
+   * user had just unarchived, and cancelled its live subagents, on every list read. A superseded revision
+   * now stays wherever the user leaves it, so a Session whose subagents still name it as their parent
+   * remains usable.
+   */
   private async reconcileArchiveState(pinSessionId: string | null = null): Promise<void> {
     const registry = this.workspaceRegistry()
     if (registry === null) return
@@ -387,17 +395,10 @@ export class SessionRewind {
     let changed = false
     for (const conversation of this.document.conversations) {
       for (const revision of conversation.revisions) {
-        const active = revision.sessionId === conversation.activeSessionId
         const known = await this.sessionKnown(revision.sessionId, storedIds)
-        if (!active && known && !registry.archivedSessionIds?.includes(revision.sessionId) && typeof registry.archiveSession === 'function') {
-          try {
-            await registry.archiveSession(revision.sessionId, { stopActivity: true })
-          } catch (error) {
-            // A store reset may delete the physical Session between the check and the archive write.
-            if ((error as { name?: unknown }).name !== 'WorkspaceUnknownSessionError') throw error
-          }
-        }
-        const archived = active ? registry.archivedSessionIds?.includes(revision.sessionId) === true : known
+        // Report what the registry actually says, for every revision: the rewind dialog reads this
+        // flag to offer "unarchive and open" versus "open", so it must track the real state.
+        const archived = known && registry.archivedSessionIds?.includes(revision.sessionId) === true
         if (revision.archived !== archived || revision.missing !== !known) {
           revision.archived = archived
           revision.missing = !known
