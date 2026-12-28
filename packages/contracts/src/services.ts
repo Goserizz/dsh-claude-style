@@ -690,8 +690,8 @@ export interface HostPermissionOption {
   description?: string
 }
 
-/** Session timing and token statistics; zero means no corresponding host row. */
-export interface HostSessionStatsProjection {
+/** Aggregated session timing and token fields; zero means no corresponding host row. */
+export interface HostSessionStatsWindow {
   /** Distinct turns with a closed step, and closed steps: the host row's two counts. */
   turns: number
   steps: number
@@ -701,6 +701,12 @@ export interface HostSessionStatsProjection {
   ttftSteps: number
   decodeMs: number
   decodeTokens: number
+}
+
+/** Session timing and token statistics; zero means no corresponding host row. */
+export interface HostSessionStatsProjection extends HostSessionStatsWindow {
+  /** Same fields over the newest ten turns that closed a step; absent on older hosts. */
+  recent10Turns?: HostSessionStatsWindow
   dialog?: unknown
 }
 

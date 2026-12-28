@@ -61,3 +61,21 @@ test('every printed figure is a whole number', () => {
   expect(figures.usage?.uncachedInputTokens).toBe(10)
   expect(figures.usage?.outputTokens).toBe(4)
 })
+
+test('the recent-ten window stays optional and its printed figures are whole too', () => {
+  const olderHost = panelFiguresOf(live())
+  expect(olderHost.run?.recent10Turns).toBeUndefined()
+  const figures = panelFiguresOf(live({
+    stats: {
+      turns: 20, steps: 80, llmMs: 90000, toolMs: 5000, ttftMs: 900, ttftSteps: 3, decodeMs: 6000, decodeTokens: 700,
+      recent10Turns: {
+        turns: 10, steps: 41.4, llmMs: 42000.6, toolMs: 3100.2, ttftMs: 300, ttftSteps: 2,
+        decodeMs: 2000.4, decodeTokens: 170.6,
+      },
+    },
+  }))
+  expect(figures.run?.turns).toBe(20)
+  expect(figures.run?.recent10Turns).toEqual({
+    turns: 10, steps: 41, llmMs: 42001, toolMs: 3100, ttftMs: 300, ttftSteps: 2, decodeMs: 2000, decodeTokens: 171,
+  })
+})

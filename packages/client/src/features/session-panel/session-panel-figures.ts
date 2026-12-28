@@ -11,7 +11,7 @@
  * panel's numbers one figure with the line's, measured once.
  */
 import { formatMoneyMicro } from '@dsh-claude-style/contracts/prices'
-import type { HostSessionStatsProjection, HostTokenUsageProjection } from '@dsh-claude-style/contracts/services'
+import type { HostSessionStatsProjection, HostSessionStatsWindow, HostTokenUsageProjection } from '@dsh-claude-style/contracts/services'
 import type { SessionFigures } from '../../shared/session-projections'
 
 /** How the session ran: its counts and times, each a whole number. */
@@ -39,20 +39,31 @@ export function figuresCostText(figures: SessionFigures) {
   return formatMoneyMicro(figures.cost, figures.currency)
 }
 
+function roundWindow(stats: HostSessionStatsWindow): HostSessionStatsWindow {
+  return {
+    turns: Math.round(stats.turns),
+    steps: Math.round(stats.steps),
+    llmMs: Math.round(stats.llmMs),
+    toolMs: Math.round(stats.toolMs),
+    ttftMs: Math.round(stats.ttftMs),
+    ttftSteps: Math.round(stats.ttftSteps),
+    decodeMs: Math.round(stats.decodeMs),
+    decodeTokens: Math.round(stats.decodeTokens),
+  }
+}
+
+function roundRunFigures(stats: HostSessionStatsProjection | null): PanelRunFigures | null {
+  if (stats === null) return null
+  const base: PanelRunFigures = roundWindow(stats)
+  if (stats.recent10Turns === undefined) return base
+  return { ...base, recent10Turns: roundWindow(stats.recent10Turns) }
+}
+
 export function panelFiguresOf(figures: SessionFigures): PanelFigures {
   const stats = figures.stats
   const usage = figures.usage
   return {
-    run: stats === null ? null : {
-      turns: Math.round(stats.turns),
-      steps: Math.round(stats.steps),
-      llmMs: Math.round(stats.llmMs),
-      toolMs: Math.round(stats.toolMs),
-      ttftMs: Math.round(stats.ttftMs),
-      ttftSteps: Math.round(stats.ttftSteps),
-      decodeMs: Math.round(stats.decodeMs),
-      decodeTokens: Math.round(stats.decodeTokens),
-    },
+    run: roundRunFigures(stats),
     usage: usage === null ? null : {
       uncachedInputTokens: Math.round(usage.uncachedInputTokens),
       cacheReadTokens: Math.round(usage.cacheReadTokens),

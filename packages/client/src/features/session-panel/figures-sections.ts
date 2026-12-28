@@ -46,6 +46,8 @@ interface Figure {
   key: string
   label: string
   value: React.ReactNode
+  /** Same figure over the newest ten counted turns; present for every stats-table row. */
+  recent?: React.ReactNode
 }
 
 /**
@@ -54,16 +56,27 @@ interface Figure {
  * the figures' count rewrites its values every frame it travels, and no
  * page-wide pass reads them.
  */
-function Figures({ rows }: { rows: readonly Figure[] }) {
-  return h('dl', { className: 'dsh-claude-panel-stats', [QUIET_ATTR]: '' },
+function Figures({ rows, recent = false }: { rows: readonly Figure[], recent?: boolean }) {
+  return h('dl', { className: recent ? 'dsh-claude-panel-stats dsh-claude-panel-stats-recent' : 'dsh-claude-panel-stats', [QUIET_ATTR]: '' },
+    recent && h('div', { className: 'dsh-claude-panel-stat dsh-claude-panel-stat-head', 'aria-hidden': 'true' },
+      h('span', null),
+      h('span', null, copy('statsAll')),
+      h('span', null, copy('statsRecent10'))),
     rows.map(row => h('div', { key: row.key, className: 'dsh-claude-panel-stat' },
       h('dt', null, row.label),
-      h('dd', null, row.value))))
+      h('dd', null, row.value),
+      recent && h('dd', null, row.recent ?? '—'))))
 }
 
 /** A table before any reading answers (D113): the rows every session has, their values under placeholders. */
-function PendingFigures({ labels }: { labels: readonly CopyKey[] }) {
-  return h(Figures, { rows: labels.map(label => ({ key: label, label: copy(label), value: h(Skeleton, { width: '40px' }) })) })
+function PendingFigures({ labels, recent = false }: { labels: readonly CopyKey[], recent?: boolean }) {
+  return h(Figures, {
+    recent,
+    rows: labels.map(label => ({
+      key: label, label: copy(label), value: h(Skeleton, { width: '40px' }),
+      ...(recent ? { recent: h(Skeleton, { width: '48px' }) } : {}),
+    })),
+  })
 }
 
 /** The output speed in the host's own words, or null while the session decoded nothing. */
@@ -83,18 +96,28 @@ export function speedText(stats: PanelRunFigures) {
  */
 export const StatsSection = panelEntry(function StatsBody({ sessionId }) {
   const stats = useFigures(sessionId)?.run ?? null
-  if (stats === null) return h(PendingFigures, { labels: ['statsTurns', 'statsSteps', 'statsModelTime', 'statsToolTime'] })
+  if (stats === null) return h(PendingFigures, { recent: true, labels: ['statsTurns', 'statsSteps', 'statsModelTime', 'statsToolTime'] })
+  const recent = stats.recent10Turns ?? null
   const chat = hostChatSeat()
   const duration = (ms: number) => (chat === null ? `${Math.max(0, Math.round(ms / 1000))}s` : sessionStatsDuration(ms, chat))
+  const recentDuration = (ms: number) => (recent === null ? '—' : duration(ms))
   const rows: Figure[] = []
-  rows.push({ key: 'turns', label: copy('statsTurns'), value: String(stats.turns) })
-  rows.push({ key: 'steps', label: copy('statsSteps'), value: String(stats.steps) })
+  rows.push({ key: 'turns', label: copy('statsTurns'), value: String(stats.turns), recent: recent === null ? '—' : String(recent.turns) })
+  rows.push({ key: 'steps', label: copy('statsSteps'), value: String(stats.steps), recent: recent === null ? '—' : String(recent.steps) })
   const speed = speedText(stats)
-  if (speed !== null) rows.push({ key: 'speed', label: copy('statsOutputSpeed'), value: speed })
-  if (stats.ttftSteps > 0) rows.push({ key: 'ttft', label: copy('statsFirstToken'), value: duration(stats.ttftMs / stats.ttftSteps) })
-  rows.push({ key: 'model', label: copy('statsModelTime'), value: duration(stats.llmMs) })
-  rows.push({ key: 'tool', label: copy('statsToolTime'), value: duration(stats.toolMs) })
-  return h(Figures, { rows })
+  if (speed !== null) {
+    const recentSpeed = recent === null ? null : speedText(recent)
+    rows.push({ key: 'speed', label: copy('statsOutputSpeed'), value: speed, recent: recentSpeed ?? '—' })
+  }
+  if (stats.ttftSteps > 0) {
+    rows.push({
+      key: 'ttft', label: copy('statsFirstToken'), value: duration(stats.ttftMs / stats.ttftSteps),
+      recent: recent === null || recent.ttftSteps === 0 ? '—' : duration(recent.ttftMs / recent.ttftSteps),
+    })
+  }
+  rows.push({ key: 'model', label: copy('statsModelTime'), value: duration(stats.llmMs), recent: recentDuration(recent?.llmMs ?? 0) })
+  rows.push({ key: 'tool', label: copy('statsToolTime'), value: duration(stats.toolMs), recent: recentDuration(recent?.toolMs ?? 0) })
+  return h(Figures, { recent: true, rows })
 })
 
 /**

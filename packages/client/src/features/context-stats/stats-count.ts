@@ -54,7 +54,16 @@ const MAX_FRAME_MS = 64
 function sameReading(before: StatsReading, after: StatsReading) {
   return before.cost === after.cost && before.billing === after.billing && before.costPending === after.costPending
     && sameNumbers(before.stats, after.stats, STAT_FIELDS)
+    && sameRecentTurns(before.stats, after.stats)
     && sameNumbers(before.usage, after.usage, USAGE_FIELDS)
+}
+
+/** Whether two readings describe the same ten-turn window, including absence on an older host. */
+function sameRecentTurns(before: HostSessionStatsProjection | null, after: HostSessionStatsProjection | null) {
+  const left = before?.recent10Turns
+  const right = after?.recent10Turns
+  if (left === undefined || right === undefined) return left === right
+  return sameNumbers(left, right, STAT_FIELDS)
 }
 
 /** Whether two projections carry the same numbers, or are both absent. */

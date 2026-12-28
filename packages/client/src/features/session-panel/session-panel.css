@@ -249,6 +249,32 @@ body[data-dsh-claude-style] .dsh-claude-panel-stat dd {
   white-space: nowrap;
 }
 
+/* Session statistics print the whole-session figure beside the last ten
+   rounds. Every row is a subgrid of one shared three-column track, so the
+   figures align vertically even when one row is wider than the next.
+   The headings are presentational: each dt/dd pair already names its metric. */
+body[data-dsh-claude-style] .dsh-claude-panel-stats-recent {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content max-content;
+  gap: 4px 16px;
+}
+
+body[data-dsh-claude-style] .dsh-claude-panel-stats-recent .dsh-claude-panel-stat {
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  column-gap: 16px;
+}
+
+body[data-dsh-claude-style] .dsh-claude-panel-stats-recent .dsh-claude-panel-stat-head {
+  color: var(--dsw-alias-label-tertiary, #8a8a8a);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+body[data-dsh-claude-style] .dsh-claude-panel-stats-recent .dsh-claude-panel-stat-head span {
+  text-align: end;
+}
+
 /* The host's own background-work chips beside the title step aside while the
    session panel shows: the same work is the panel's subagents and background
    jobs sections (D113). The subagent catalog's own root is the entry and leaves

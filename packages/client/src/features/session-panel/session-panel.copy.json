@@ -202,5 +202,13 @@
   "statsSteps": {
     "zh": "步骤",
     "en": "Steps"
+  },
+  "statsAll": {
+    "zh": "所有",
+    "en": "All"
+  },
+  "statsRecent10": {
+    "zh": "最近10回合",
+    "en": "Last 10 turns"
   }
 }
